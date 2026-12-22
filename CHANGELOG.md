@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-22
+
 ### Added
 - **`[chest]` token.** Look at a chest, double chest, barrel, shulker box, hopper, dispenser or dropper and type `[chest]` to share it. Anyone can click it to see what's inside (read-only). With DiscordSRV, an image of the container is posted too.
 - Players can only share containers they opened themselves in the last 30 minutes, so `[chest]` can't be used to look inside locked or claimed chests. Turn it off with `chat-previews.chest.require-opened`, or give `rexchat.preview.chest.bypass` (default: op).
@@ -52,6 +54,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 For changes prior to 1.6.5, see the [GitHub Releases page](https://github.com/rexsystems/RexChat/releases).
 
-[Unreleased]: https://github.com/rexsystems/RexChat/compare/v1.6.6...HEAD
+[Unreleased]: https://github.com/rexsystems/RexChat/compare/v1.7.0...HEAD
+[1.7.0]: https://github.com/rexsystems/RexChat/releases/tag/v1.7.0
 [1.6.6]: https://github.com/rexsystems/RexChat/releases/tag/v1.6.6
 [1.6.5]: https://github.com/rexsystems/RexChat/releases/tag/v1.6.5
