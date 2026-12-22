@@ -10,7 +10,9 @@ import me.rexsystems.rexChat.RexChat;
 import me.rexsystems.rexChat.hooks.DiscordEmbedFactory;
 import me.rexsystems.rexChat.hooks.image.InventoryImageRenderer;
 import me.rexsystems.rexChat.hooks.image.ItemTooltipRenderer;
+import me.rexsystems.rexChat.service.ChestPreviewService;
 import me.rexsystems.rexChat.utils.ContainerPreviewUtils;
+import me.rexsystems.rexChat.utils.ExperienceUtils;
 import me.rexsystems.rexChat.utils.PreviewTokenLists;
 import me.rexsystems.rexChat.utils.VaultEconomyUtils;
 
@@ -240,6 +242,44 @@ public final class OutboundChatListener {
                 coordsLabel = me.rexsystems.rexChat.utils.ColorUtils.stripColors(
                         me.rexsystems.rexChat.utils.ColorUtils.translateLegacyColors(coordsLabel));
                 rewritten = replaceTokens(rewritten, coordsTokens, coordsLabel);
+            }
+
+            // ----- [chest] -----
+            List<String> chestTokens = PreviewTokenLists.chestTokens(cfg);
+            if (containsAnyToken(rewritten, chestTokens)
+                    && sender.hasPermission(ChestPreviewService.PERMISSION)) {
+                ChestPreviewService.ChestSnapshot chest = plugin.getChestPreviewService().current(sender).snapshot();
+                rewritten = replaceTokens(rewritten, chestTokens,
+                        chest == null ? "[no chest]" : "[" + chest.plainName() + "]");
+
+                if (chest != null && cfg.getBoolean("chat-discord.previews.chest", true)) {
+                    String title = cfg.getString("chat-discord.embeds.chest.title", "{container} shown by {player}")
+                            .replace("{player}", sender.getName())
+                            .replace("{container}", chest.plainName());
+                    byte[] png = toPng(renderer.renderContainer(chest.contents(), chest.plainName()));
+                    if (png != null) {
+                        String fileName = "chest-" + safeName(sender.getName()) + ".png";
+                        MessageEmbed embed = imageEmbed(
+                                sender,
+                                cfg.getString("chat-discord.embeds.chest.color", "#E67E22"),
+                                title,
+                                fileName);
+                        int id = PendingPreviewRegistry.register(
+                                PendingPreview.enderChest(sender.getName(), headUrl(sender),
+                                        embed, png, fileName));
+                        markerSuffix.append(PendingPreviewRegistry.marker(id));
+                    }
+                }
+            }
+
+            // ----- [xp] / [level] -----
+            List<String> levelTokens = PreviewTokenLists.levelTokens(cfg);
+            if (containsAnyToken(rewritten, levelTokens) && sender.hasPermission("rexchat.preview.level")) {
+                String levelLabel = ExperienceUtils.fill(
+                        cfg.getString("messages.preview.level.label-template", "&7[&aLevel {level}&7]"), sender);
+                rewritten = replaceTokens(rewritten, levelTokens,
+                        me.rexsystems.rexChat.utils.ColorUtils.stripColors(
+                                me.rexsystems.rexChat.utils.ColorUtils.translateLegacyColors(levelLabel)));
             }
 
             // ----- custom config tokens (text label only) -----

@@ -41,6 +41,16 @@ public final class PreviewTokenLists {
                 "[coords]", "[here]", "{coords}", "{here}");
     }
 
+    public static List<String> chestTokens(FileConfiguration cfg) {
+        return tokens(cfg, "chat-previews.tokens.chest",
+                "[chest]", "{chest}");
+    }
+
+    public static List<String> levelTokens(FileConfiguration cfg) {
+        return tokens(cfg, "chat-previews.tokens.level",
+                "[level]", "[lvl]", "[xp]", "{level}", "{lvl}", "{xp}");
+    }
+
     public static List<String> allProtectedTokens(RexChat plugin) {
         FileConfiguration cfg = plugin.getConfigManager().getConfig();
         List<String> all = new ArrayList<>();
@@ -49,6 +59,8 @@ public final class PreviewTokenLists {
         all.addAll(enderChestTokens(cfg));
         all.addAll(balanceTokens(cfg));
         all.addAll(coordsTokens(cfg));
+        all.addAll(chestTokens(cfg));
+        all.addAll(levelTokens(cfg));
         all.addAll(plugin.getCustomTokenRegistry().getAllAliases());
         return all;
     }

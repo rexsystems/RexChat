@@ -2,6 +2,7 @@ package me.rexsystems.rexChat.utils;
 
 import me.rexsystems.rexChat.RexChat;
 import me.rexsystems.rexChat.api.CustomChatToken;
+import me.rexsystems.rexChat.service.ChestPreviewService;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.TextReplacementConfig;
 import net.kyori.adventure.text.event.ClickEvent;
@@ -38,12 +39,16 @@ public class ItemTokenProcessor {
         List<String> ecTokens = PreviewTokenLists.enderChestTokens(cfg);
         List<String> balTokens = PreviewTokenLists.balanceTokens(cfg);
         List<String> coordsTokens = PreviewTokenLists.coordsTokens(cfg);
+        List<String> chestTokens = PreviewTokenLists.chestTokens(cfg);
+        List<String> levelTokens = PreviewTokenLists.levelTokens(cfg);
 
         boolean hasItem = PreviewTokenLists.containsAnyToken(plainLower, itemTokens);
         boolean hasInv = PreviewTokenLists.containsAnyToken(plainLower, invTokens);
         boolean hasEc = PreviewTokenLists.containsAnyToken(plainLower, ecTokens);
         boolean hasBal = PreviewTokenLists.containsAnyToken(plainLower, balTokens);
         boolean hasCoords = PreviewTokenLists.containsAnyToken(plainLower, coordsTokens);
+        boolean hasChest = PreviewTokenLists.containsAnyToken(plainLower, chestTokens);
+        boolean hasLevel = PreviewTokenLists.containsAnyToken(plainLower, levelTokens);
 
         boolean hasCustom = false;
         for (CustomChatToken token : plugin.getCustomTokenRegistry().getAll()) {
@@ -58,7 +63,7 @@ public class ItemTokenProcessor {
             }
         }
 
-        if (!hasItem && !hasInv && !hasEc && !hasBal && !hasCoords && !hasCustom) {
+        if (!hasItem && !hasInv && !hasEc && !hasBal && !hasCoords && !hasChest && !hasLevel && !hasCustom) {
             return component;
         }
 
@@ -220,6 +225,20 @@ public class ItemTokenProcessor {
             }
         }
 
+        if (hasChest && player.hasPermission(ChestPreviewService.PERMISSION)) {
+            component = replaceTokens(component, chestTokens, buildChestDisplay(player, cfg));
+        }
+
+        if (hasLevel && player.hasPermission("rexchat.preview.level")) {
+            String label = cfg.getString("messages.preview.level.label-template", "&7[&aLevel {level}&7]");
+            String hover = cfg.getString("messages.preview.level.hover",
+                    "&6{player}&7's experience\n&7Progress: &a{progress}%\n&7Total: &a{total} XP\n&7Next level in: &a{needed} XP");
+            component = replaceTokens(component, levelTokens,
+                    ColorUtils.parseComponent(ExperienceUtils.fill(label, player))
+                            .hoverEvent(HoverEvent.showText(
+                                    ColorUtils.parseComponent(ExperienceUtils.fill(hover, player)))));
+        }
+
         for (CustomChatToken customToken : plugin.getCustomTokenRegistry().getAll()) {
             String usePermission = customToken.getUsePermission();
             if (usePermission != null && !usePermission.isBlank() && !player.hasPermission(usePermission)) {
@@ -238,6 +257,45 @@ public class ItemTokenProcessor {
             }
         }
 
+        return component;
+    }
+
+    private Component buildChestDisplay(Player player, FileConfiguration cfg) {
+        ChestPreviewService.Capture capture = plugin.getChestPreviewService().current(player);
+        if (capture.status() != ChestPreviewService.Status.OK) {
+            return ColorUtils.parseComponent(cfg.getString("messages.preview.chest.empty-label",
+                    "&7[&eLook at a chest to show it&7]"));
+        }
+
+        ChestPreviewService.ChestSnapshot chest = capture.snapshot();
+        String label = cfg.getString("messages.preview.chest.label-template", "&7[&6{container}&7]");
+        String hover = cfg.getString("messages.preview.chest.hover",
+                "&7Click to see what's inside\n&7Slots used: &f{used}&7/&f{size}")
+                .replace("{player}", player.getName())
+                .replace("{used}", String.valueOf(chest.usedSlots()))
+                .replace("{size}", String.valueOf(chest.contents().length));
+
+        return withContainerName(ColorUtils.parseComponent(label.replace("{player}", player.getName())), chest)
+                .hoverEvent(HoverEvent.showText(withContainerName(ColorUtils.parseComponent(hover), chest)))
+                .clickEvent(ClickEvent.runCommand("/rexchat viewchest " + chest.id()));
+    }
+
+    /** Insert the name as a component: it's player-chosen text, so it must not be parsed for tags. */
+    public static Component withContainerName(Component template, ChestPreviewService.ChestSnapshot chest) {
+        return template.replaceText(TextReplacementConfig.builder()
+                .matchLiteral("{container}")
+                .replacement(chest.name())
+                .build());
+    }
+
+    private static Component replaceTokens(Component component, List<String> tokens, Component replacement) {
+        for (String token : tokens) {
+            component = component.replaceText(TextReplacementConfig.builder()
+                    .match(java.util.regex.Pattern.compile(java.util.regex.Pattern.quote(token),
+                            java.util.regex.Pattern.CASE_INSENSITIVE))
+                    .replacement(replacement)
+                    .build());
+        }
         return component;
     }
 }

@@ -179,6 +179,46 @@ public class RexChatCommand extends BaseCommand {
             return true;
         }
 
+        // /rexchat viewchest <id> - view a shared container by unique snapshot ID (triggered by chat click)
+        if (args[0].equalsIgnoreCase("viewchest")) {
+            if (!(sender instanceof org.bukkit.entity.Player viewer)) {
+                sendMessage(sender, "%rc_prefix%&eThis command can only be used in-game.");
+                return true;
+            }
+            org.bukkit.configuration.file.FileConfiguration cfg = plugin.getConfigManager().getConfig();
+            if (!cfg.getBoolean("chat-previews.enabled", true)) {
+                sendMessage(sender, "%rc_prefix%&cChat previews are not enabled.");
+                return true;
+            }
+            if (args.length < 2) {
+                sendMessage(sender, "&cUsage: /rexchat viewchest <id>");
+                return true;
+            }
+
+            me.rexsystems.rexChat.service.ChestPreviewService.ChestSnapshot chest = plugin
+                    .getChestPreviewService().getById(args[1]);
+            if (chest == null) {
+                sendMessage(sender, "%rc_prefix%&cChest preview has expired or does not exist.");
+                return true;
+            }
+
+            String titleRaw = cfg.getString("messages.preview.chest.title", "&6{container}: &f{player}")
+                    .replace("{player}", chest.playerName());
+            net.kyori.adventure.text.Component title = me.rexsystems.rexChat.utils.ItemTokenProcessor
+                    .withContainerName(me.rexsystems.rexChat.utils.ColorUtils.parseComponent(titleRaw), chest);
+
+            org.bukkit.inventory.Inventory gui = org.bukkit.Bukkit.createInventory(
+                    new me.rexsystems.rexChat.listener.PreviewGuiListener.PreviewGuiHolder(), chest.guiSize(), title);
+            org.bukkit.inventory.ItemStack[] contents = chest.contents();
+            for (int i = 0; i < Math.min(contents.length, chest.guiSize()); i++) {
+                if (contents[i] != null)
+                    gui.setItem(i, contents[i].clone());
+            }
+
+            viewer.openInventory(gui);
+            return true;
+        }
+
         // /rexchat viewitem <id> - view item by unique snapshot ID (triggered by chat click)
         if (args[0].equalsIgnoreCase("viewitem")) {
             if (!(sender instanceof org.bukkit.entity.Player)) {

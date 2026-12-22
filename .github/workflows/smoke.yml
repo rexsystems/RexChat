@@ -1,0 +1,70 @@
+name: Smoke Test
+
+# Starts a real Paper server with the plugin and has a bot use the chat tokens.
+on:
+  push:
+    branches: [ main ]
+    paths: [ 'src/**', 'pom.xml', '.github/smoke/**', '.github/workflows/smoke.yml' ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    name: Paper ${{ matrix.minecraft }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        minecraft: [ '1.20.4', '1.21.1' ]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Build and run unit tests
+        run: mvn -B -ntp clean package
+
+      - name: Prepare Paper server
+        env:
+          MINECRAFT: ${{ matrix.minecraft }}
+        run: |
+          mkdir -p server/plugins
+          URL=$(curl -fsSL -H "User-Agent: RexChat-CI (https://github.com/rexsystems/RexChat)" \
+            "https://fill.papermc.io/v3/projects/paper/versions/$MINECRAFT/builds/latest" \
+            | jq -r '.downloads["server:default"].url')
+          curl -fsSL -o server/paper.jar "$URL"
+          cp "$(ls target/*.jar | grep -v original- | head -n 1)" server/plugins/RexChat.jar
+          echo "eula=true" > server/eula.txt
+          cat > server/server.properties <<'PROPS'
+          online-mode=false
+          enforce-secure-profile=false
+          level-type=minecraft\:flat
+          generate-structures=false
+          spawn-protection=0
+          spawn-monsters=false
+          gamemode=survival
+          view-distance=4
+          simulation-distance=4
+          PROPS
+          npm install --prefix .github/smoke --no-save --no-audit --no-fund mineflayer@4
+
+      - name: Run bot
+        env:
+          MINECRAFT: ${{ matrix.minecraft }}
+        run: node .github/smoke/smoke.mjs
+
+      - name: Server log
+        if: always()
+        run: cat server/logs/latest.log || true

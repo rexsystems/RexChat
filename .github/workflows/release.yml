@@ -1,7 +1,12 @@
 name: Release
 
+# Releasing = raise <revision> in pom.xml, add a CHANGELOG.md section for it and
+# push to main. If that version has no tag yet, it's built, tested and published
+# to GitHub Releases + Modrinth. Pushing a v* tag by hand still works too.
 on:
   push:
+    branches: [ main ]
+    paths: [ pom.xml ]
     tags:
       - 'v*'
   # Allow manually triggering a release for an existing tag (or to retry a failed run)
@@ -20,8 +25,46 @@ permissions:
   contents: write
 
 jobs:
+  check:
+    name: Check for a new version
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+      version: ${{ steps.version.outputs.version }}
+      release: ${{ steps.version.outputs.release }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Determine version
+        id: version
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          RELEASE=true
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            TAG="$INPUT_TAG"
+          elif [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            TAG="$GITHUB_REF_NAME"
+          else
+            TAG="v$(grep -oP '(?<=<revision>)[^<]+' pom.xml | head -1)"
+            if git rev-parse -q --verify "refs/tags/$TAG" > /dev/null; then
+              echo "$TAG is already released, nothing to do"
+              RELEASE=false
+            fi
+          fi
+          {
+            echo "tag=$TAG"
+            echo "version=${TAG#v}"
+            echo "release=$RELEASE"
+          } >> "$GITHUB_OUTPUT"
+
   release:
     name: Build & Publish Release
+    needs: check
+    if: needs.check.outputs.release == 'true'
     runs-on: ubuntu-latest
 
     steps:
@@ -38,23 +81,10 @@ jobs:
           java-version: '21'
           cache: maven
 
-      - name: Determine version from tag
-        id: version
-        run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            TAG="${{ inputs.tag }}"
-          else
-            TAG="${GITHUB_REF#refs/tags/}"
-          fi
-          VERSION="${TAG#v}"
-          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          echo "Releasing tag=$TAG version=$VERSION"
-
       - name: Build with Maven
         run: |
           mvn -B -ntp clean package \
-            -Drevision=${{ steps.version.outputs.version }} \
+            -Drevision=${{ needs.check.outputs.version }} \
             --no-transfer-progress
 
       - name: Locate built JAR
@@ -68,12 +98,28 @@ jobs:
           echo "path=$JAR" >> "$GITHUB_OUTPUT"
           echo "Built JAR: $JAR"
 
+      - name: Extract release notes
+        env:
+          VERSION: ${{ needs.check.outputs.version }}
+        run: |
+          awk -v v="$VERSION" '
+            index($0, "## [" v "]") == 1 { on = 1; next }
+            on && (/^## / || /^\[[^]]+\]: /) { exit }
+            on { print }
+          ' CHANGELOG.md > RELEASE_NOTES.md
+          if ! grep -q '[^[:space:]]' RELEASE_NOTES.md; then
+            echo "::error::CHANGELOG.md has no section for $VERSION"
+            exit 1
+          fi
+          cat RELEASE_NOTES.md
+
       - name: Publish to GitHub Release & Modrinth
         uses: Kir-Antipov/mc-publish@v3.3
         with:
           # ---- GitHub Release ----
           github-token: ${{ secrets.GITHUB_TOKEN }}
-          github-tag: ${{ steps.version.outputs.tag }}
+          github-tag: ${{ needs.check.outputs.tag }}
+          github-commitish: ${{ github.sha }}
           github-generate-changelog: false
           github-draft: false
           github-prerelease: false
@@ -85,13 +131,12 @@ jobs:
           modrinth-unfeature-mode: subset
 
           # ---- Shared metadata ----
-          name: RexChat ${{ steps.version.outputs.version }}
-          version: ${{ steps.version.outputs.version }}
+          name: RexChat ${{ needs.check.outputs.version }}
+          version: ${{ needs.check.outputs.version }}
           version-type: release
           files: ${{ steps.jar.outputs.path }}
-          # Read changelog from CHANGELOG.md (mc-publish picks the section
-          # matching the version being released).
-          changelog-file: CHANGELOG.md
+          # Only this version's section of CHANGELOG.md
+          changelog-file: RELEASE_NOTES.md
 
           loaders: |
             paper

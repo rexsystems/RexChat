@@ -47,6 +47,17 @@ messages:
       label-template: "&7[&a{balance}&7]"
       hover: "&7Balance of &6{player}&7: &a{balance}"
       unavailable-label: "&7[&cBalance unavailable&7]"
+    chest:
+      # Placeholders: {container} (Chest, Barrel, custom name...), {player}; hover also has {used} and {size}
+      title: "&6{container}: &f{player}"
+      label-template: "&7[&6{container}&7]"
+      hover: "&7Click to see what's inside\n&7Slots used: &f{used}&7/&f{size}"
+      empty-label: "&7[&eLook at a chest to show it&7]"
+      open-first: "%rc_prefix%&eOpen that container once, then you can share it with &6[chest]&e."
+    level:
+      # Placeholders: {level}, {progress} (percent), {total}, {needed} (XP to next level), {player}
+      label-template: "&7[&aLevel {level}&7]"
+      hover: "&6{player}&7's experience\n&7Progress: &a{progress}%\n&7Total: &a{total} XP\n&7Next level in: &a{needed} XP"
     coords:
       label-template: "&7[&b{x}, {y}, {z}&7]"
       hover: "&7Click to copy coordinates\n&7Staff: &f/rexchat tpcoords {id}"
@@ -192,8 +203,19 @@ chat-previews:
     inventory: ["[inventory]", "[inv]", "{inventory}", "{inv}"]
     enderchest: ["[enderchest]", "[ec]", "[echest]", "{enderchest}", "{ec}", "{echest}"]
     coords: ["[coords]", "[here]", "{coords}", "{here}"]
+    # Shows the chest / barrel / shulker / hopper / dispenser the player is looking at.
+    chest: ["[chest]", "{chest}"]
+    level: ["[level]", "[lvl]", "[xp]", "{level}", "{lvl}", "{xp}"]
     # Requires Vault + an Economy plugin (EssentialsX, CMI, ...) for [bal]/[money].
     balance: ["[balance]", "[bal]", "[money]", "{balance}", "{bal}", "{money}"]
+  # [chest] settings
+  chest:
+    # How far away (in blocks) the container can be.
+    max-distance: 5
+    # Players must have opened the container themselves in the last 30 minutes.
+    # Keeps [chest] from revealing what's inside locked or claimed chests.
+    # rexchat.preview.chest.bypass skips this check.
+    require-opened: true
   # Config-defined custom clickable tokens. Plugins can also register tokens via RexChatAPI.
   custom-tokens:
     discord:
@@ -221,6 +243,7 @@ chat-discord:
     item-shulker-contents: true
     inventory: true
     enderchest: true
+    chest: true
   # Static labels shown in chat in place of the token. The [item] label is
   # generated dynamically (e.g. "[Diamond Sword × 32]").
   labels:
@@ -244,6 +267,9 @@ chat-discord:
     enderchest:
       title: "{player}'s ender chest"
       color: "#9B59B6"
+    chest:
+      title: "{container} shown by {player}"
+      color: "#E67E22"
 
 # Mute / clear / proximity (local) chat.
 chat-management:

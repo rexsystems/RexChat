@@ -1,11 +1,14 @@
 package me.rexsystems.rexChat.chat;
 
 import me.rexsystems.rexChat.RexChat;
+import me.rexsystems.rexChat.service.ChestPreviewService;
 import me.rexsystems.rexChat.utils.MessageFormatter;
 import me.rexsystems.rexChat.utils.ColorUtils;
 import me.rexsystems.rexChat.utils.MessageUtils;
+import me.rexsystems.rexChat.utils.PreviewTokenLists;
 import io.papermc.paper.event.player.AsyncChatEvent;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
+import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -50,6 +53,8 @@ public class PaperChatListener implements Listener {
                 plugin.getConfigManager().getConfig());
         me.rexsystems.rexChat.utils.MentionUtils.playMentionEffects(plugin, player, targets);
 
+        prepareChestPreview(player, raw);
+
         // If 1.19+ and chat-reporting.disable is true, convert to system messages
         boolean disableReporting = plugin.getConfigManager().getConfig().getBoolean("chat-reporting.disable", true);
         boolean is119Plus = MessageUtils.isMinecraftVersionAtLeast(1, 19);
@@ -70,5 +75,20 @@ public class PaperChatListener implements Listener {
             String plain = PlainTextComponentSerializer.plainText().serialize(message);
             return formatter.buildFormattedComponent(source, plain);
         });
+    }
+
+    /** Snapshot the container for [chest] once, before the message is built for each viewer. */
+    private void prepareChestPreview(Player player, String raw) {
+        FileConfiguration cfg = plugin.getConfigManager().getConfig();
+        if (!cfg.getBoolean("chat-previews.enabled", true)
+                || !PreviewTokenLists.containsAnyToken(raw, PreviewTokenLists.chestTokens(cfg))
+                || !player.hasPermission(ChestPreviewService.PERMISSION)) {
+            return;
+        }
+        if (plugin.getChestPreviewService().prepare(player).status() == ChestPreviewService.Status.NOT_OPENED) {
+            MessageUtils.sendMessage(player, cfg.getString("messages.preview.chest.open-first",
+                    "%rc_prefix%&eOpen that container once, then you can share it with &6[chest]&e.")
+                    .replace("%rc_prefix%", cfg.getString("messages.prefix", "")));
+        }
     }
 }

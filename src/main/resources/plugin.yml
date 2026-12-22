@@ -54,6 +54,15 @@ permissions:
   rexchat.preview.coords:
     description: Share clickable coordinates via [coords] / [here]
     default: true
+  rexchat.preview.chest:
+    description: Share the container you are looking at via [chest]
+    default: true
+  rexchat.preview.chest.bypass:
+    description: Share containers via [chest] without having opened them first
+    default: op
+  rexchat.preview.level:
+    description: Share your level via [level] / [xp]
+    default: true
   rexchat.coords.teleport:
     description: Teleport to coordinates shared in chat via /rexchat tpcoords
     default: op

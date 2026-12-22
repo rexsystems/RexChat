@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **`[chest]` token.** Look at a chest, double chest, barrel, shulker box, hopper, dispenser or dropper and type `[chest]` to share it. Anyone can click it to see what's inside (read-only). With DiscordSRV, an image of the container is posted too.
+- Players can only share containers they opened themselves in the last 30 minutes, so `[chest]` can't be used to look inside locked or claimed chests. Turn it off with `chat-previews.chest.require-opened`, or give `rexchat.preview.chest.bypass` (default: op).
+- **`[level]` / `[xp]` / `[lvl]` token.** Shows your level, with progress, total XP and XP to the next level on hover.
+- Permissions `rexchat.preview.chest` and `rexchat.preview.level` (default: everyone).
+- Clicking a chat message can run a configurable action per group (`chat-format.player.click`).
+
+### Fixed
+- Container previews no longer crash on servers with an older Adventure API.
+- Mentions no longer match player names inside MiniMessage tags.
+
 ## [1.6.6] - 2026-06-14
 
 ### Added

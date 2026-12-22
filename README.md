@@ -64,9 +64,13 @@ Type these in chat — they expand into clickable components for everyone:
 | `[inventory]` / `[inv]` | Opens a snapshot of your inventory |
 | `[ec]` / `[enderchest]` | Opens your ender chest |
 | `[bal]` / `[balance]` | Shows your Vault balance (requires Economy plugin) |
+| `[chest]` | Shows the chest, barrel, shulker, hopper or dispenser you're looking at; click to see what's inside |
+| `[level]` / `[xp]` | Shows your level, with progress and total XP on hover |
 | `[coords]` / `[here]` | Shares your position; click to **copy coordinates** |
 
 **Container previews:** inside any item/inventory preview GUI, click a shulker box, barrel, bundle, or decorated pot to inspect what's stored inside.
+
+**Locked chests stay private:** players can only share a container with `[chest]` after opening it themselves (`chat-previews.chest.require-opened`).
 
 **Staff:** `/rexchat tpcoords <id>` teleports to a shared `[coords]` location (permission: `rexchat.coords.teleport`).
 
@@ -79,7 +83,8 @@ When DiscordSRV is installed, RexChat automatically enhances relayed chat:
 - **`[item]`** — item icon + Minecraft-style tooltip card; containers also get a contents image
 - **`[inv]`** — rendered inventory PNG (real GUI chrome + item textures)
 - **`[ec]`** — rendered ender chest PNG
-- **`[bal]`** — balance inlined in the Discord message
+- **`[chest]`** — rendered PNG of the container
+- **`[bal]`** / **`[level]`** — inlined in the Discord message
 
 Toggle each preview under `chat-discord` in `config.yml`. Textures are cached locally after first download.
 
@@ -116,6 +121,9 @@ Toggle each preview under `chat-discord` in `config.yml`. Textures are cached lo
 |---|---|---|
 | `rexchat.preview` | `true` | Use chat preview tokens |
 | `rexchat.preview.coords` | `true` | Share coordinates via `[coords]` / `[here]` |
+| `rexchat.preview.chest` | `true` | Share the container you're looking at via `[chest]` |
+| `rexchat.preview.chest.bypass` | `op` | Share containers without opening them first |
+| `rexchat.preview.level` | `true` | Share your level via `[level]` / `[xp]` |
 | `rexchat.coords.teleport` | `op` | Teleport to shared coords |
 | `rexchat.chatcolor` | `op` | Use color codes in chat |
 | `rexchat.bypass` | `op` | Write while chat is muted |

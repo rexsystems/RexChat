@@ -8,6 +8,7 @@ import me.rexsystems.rexChat.utils.LogUtils;
 
 import me.rexsystems.rexChat.service.PreviewGuiService;
 import me.rexsystems.rexChat.service.CustomTokenRegistry;
+import me.rexsystems.rexChat.service.ChestPreviewService;
 import me.rexsystems.rexChat.service.CoordsSnapshotManager;
 import me.rexsystems.rexChat.listener.PreviewGuiListener;
 import me.rexsystems.rexChat.utils.UpdateChecker;
@@ -34,6 +35,7 @@ public final class RexChat extends JavaPlugin {
     private me.rexsystems.rexChat.service.ChatColorManager chatColorManager;
     private CoordsSnapshotManager coordsSnapshotManager;
     private CustomTokenRegistry customTokenRegistry;
+    private ChestPreviewService chestPreviewService;
     private me.rexsystems.rexChat.hooks.DiscordSRVHook discordSRVHook;
 
     @Override
@@ -57,6 +59,7 @@ public final class RexChat extends JavaPlugin {
             this.itemSnapshotManager = new me.rexsystems.rexChat.service.ItemSnapshotManager();
             this.coordsSnapshotManager = new CoordsSnapshotManager();
             this.customTokenRegistry = new CustomTokenRegistry(this);
+            this.chestPreviewService = new ChestPreviewService(this);
             this.updateChecker = new UpdateChecker(this);
 
             logUtils.info("Initializing RexChat plugin...");
@@ -80,6 +83,8 @@ public final class RexChat extends JavaPlugin {
 
             // Register read-only preview GUI listener
             getServer().getPluginManager().registerEvents(new PreviewGuiListener(this), this);
+            // Remembers which containers players opened, for [chest]
+            getServer().getPluginManager().registerEvents(chestPreviewService, this);
             // Register preview access listener to grant tokens when commands are clicked
             getServer().getPluginManager()
                     .registerEvents(new me.rexsystems.rexChat.listener.PreviewAccessListener(this), this);
@@ -113,6 +118,7 @@ public final class RexChat extends JavaPlugin {
                 if (itemSnapshotManager != null) itemSnapshotManager.cleanupExpired();
                 if (coordsSnapshotManager != null) coordsSnapshotManager.cleanupExpired();
                 if (inventorySnapshotService != null) inventorySnapshotService.cleanupExpired();
+                if (chestPreviewService != null) chestPreviewService.cleanupExpired();
             }, 300, 300, TimeUnit.SECONDS);
 
             logUtils.info("RexChat has been enabled successfully!");
@@ -189,6 +195,10 @@ public final class RexChat extends JavaPlugin {
 
     public CoordsSnapshotManager getCoordsSnapshotManager() {
         return coordsSnapshotManager;
+    }
+
+    public ChestPreviewService getChestPreviewService() {
+        return chestPreviewService;
     }
 
     public CustomTokenRegistry getCustomTokenRegistry() {

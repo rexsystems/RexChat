@@ -248,6 +248,52 @@ public final class InventoryImageRenderer {
         return img;
     }
 
+    /**
+     * Render a container of any size (1-6 rows). Three rows reuse the ender
+     * chest look; other sizes are cut from {@code generic_54.png} the way the
+     * vanilla client does: header + rows from the top, then the strip that
+     * starts at y=126.
+     */
+    public BufferedImage renderContainer(ItemStack[] contents, String title) {
+        int rows = Math.max(1, Math.min(6, (contents.length + 8) / 9));
+        if (rows == 3) {
+            return renderEnderChest(contents, title);
+        }
+
+        int top = CHEST_SLOTS_Y - 1 + rows * SLOT_STRIDE;
+        int bottom = CHEST_H - (CHEST_SLOTS_Y - 1 + 3 * SLOT_STRIDE);
+        int w = CHEST_W * SCALE;
+        int h = (top + bottom) * SCALE;
+
+        BufferedImage img = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g = img.createGraphics();
+        try {
+            configureGraphics(g);
+
+            BufferedImage chrome = guiTextures.get("container/generic_54");
+            if (chrome != null && chrome.getWidth() >= CHEST_W && chrome.getHeight() >= 126 + bottom) {
+                g.drawImage(chrome.getSubimage(0, 0, CHEST_W, top), 0, 0, w, top * SCALE, null);
+                g.drawImage(chrome.getSubimage(0, 126, CHEST_W, bottom), 0, top * SCALE, w, bottom * SCALE, null);
+            } else {
+                g.setColor(FALLBACK_BG);
+                g.fillRect(0, 0, w, h);
+            }
+
+            if (title != null && !title.isEmpty()) {
+                g.setFont(titleFont);
+                g.setColor(TITLE_COLOR);
+                g.drawString(title, CHEST_TITLE_X * SCALE, CHEST_TITLE_Y * SCALE + 7 * SCALE);
+            }
+
+            for (int i = 0; i < Math.min(contents.length, rows * 9); i++) {
+                drawItem(g, CHEST_SLOTS_X + i % 9 * SLOT_STRIDE, CHEST_SLOTS_Y + i / 9 * SLOT_STRIDE, contents[i]);
+            }
+        } finally {
+            g.dispose();
+        }
+        return img;
+    }
+
     // ---------- drawing primitives ----------
 
     /**
