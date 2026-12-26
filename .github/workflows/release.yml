@@ -2,7 +2,7 @@ name: Release
 
 # Releasing = raise <revision> in pom.xml, add a CHANGELOG.md section for it and
 # push to main. If that version has no tag yet, it's built, tested and published
-# to GitHub Releases + Modrinth. Pushing a v* tag by hand still works too.
+# to GitHub Releases. Pushing a v* tag by hand still works too.
 on:
   push:
     branches: [ main ]
@@ -113,7 +113,7 @@ jobs:
           fi
           cat RELEASE_NOTES.md
 
-      - name: Publish to GitHub Release & Modrinth
+      - name: Publish to GitHub Release
         uses: Kir-Antipov/mc-publish@v3.3
         with:
           # ---- GitHub Release ----
@@ -124,11 +124,6 @@ jobs:
           github-draft: false
           github-prerelease: false
 
-          # ---- Modrinth ----
-          modrinth-id: rexchat
-          modrinth-token: ${{ secrets.MODRINTH_TOKEN }}
-          modrinth-featured: true
-          modrinth-unfeature-mode: subset
 
           # ---- Shared metadata ----
           name: RexChat ${{ needs.check.outputs.version }}
