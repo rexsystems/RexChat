@@ -1,0 +1,49 @@
+name: Hangar
+
+# Publishes this plugin to Hangar (hangar.papermc.io) with the HANGAR_TOKEN
+# organization secret. After every successful Release run it uploads the new
+# version. Run it by hand to create the Hangar project and upload the current
+# version; the dated schedule below is the one-time first upload.
+on:
+  workflow_dispatch:
+    inputs:
+      create:
+        description: 'Create the Hangar project if it does not exist yet'
+        type: boolean
+        default: true
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
+  schedule:
+    - cron: '23 8 27 12 *'
+
+concurrency:
+  group: hangar
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  hangar:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || '' }}
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Build
+        run: mvn -B -ntp clean package -DskipTests
+
+      - name: Publish to Hangar
+        env:
+          HANGAR_TOKEN: ${{ secrets.HANGAR_TOKEN }}
+          HANGAR_CREATE: ${{ github.event_name == 'workflow_run' && 'false' || (github.event_name == 'schedule' && 'true' || format('{0}', inputs.create)) }}
+        run: python3 .github/hangar/publish.py

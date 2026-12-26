@@ -1,0 +1,25 @@
+{
+  "name": "RexChat",
+  "repo": "rexsystems/RexChat",
+  "description": "Modern chat for survival, SMP & network servers",
+  "category": "chat",
+  "keywords": [
+    "chat",
+    "format",
+    "mute"
+  ],
+  "tags": [
+    "SUPPORTS_FOLIA"
+  ],
+  "files": [
+    {
+      "glob": "target/*.jar",
+      "platforms": [
+        "PAPER"
+      ]
+    }
+  ],
+  "min_versions": {
+    "PAPER": "1.20.4"
+  }
+}
