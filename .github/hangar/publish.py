@@ -131,7 +131,7 @@ def settings():
         "links": links,
         "tags": CFG.get("tags", []),
         "license": {"type": "AGPL", "name": None, "url": f"https://github.com/{REPO}/blob/main/LICENSE"},
-        "keywords": CFG.get("keywords", [])[:5],
+        "keywords": [k for k in CFG.get("keywords", []) if len(k) >= 3][:5],
         "sponsors": None,
         "unlisted": False,
         "donation": {"enable": False, "subject": ""},
