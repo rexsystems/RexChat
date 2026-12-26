@@ -139,8 +139,15 @@ def settings():
 
 
 def get_project(owner):
-    s, raw = call("GET", f"/api/v1/projects/{owner}/{CFG['name']}")
-    return json.loads(raw) if s == 200 else None
+    # the public API hides projects that are not approved yet, so ask the
+    # internal one too (it shows the owner their own new projects)
+    for path in (f"/api/v1/projects/{owner}/{CFG['name']}", f"/api/internal/projects/project/{CFG['name']}"):
+        s, raw = call("GET", path)
+        if s == 200:
+            p = json.loads(raw)
+            if p.get("namespace", {}).get("owner", "").lower() == owner.lower():
+                return p
+    return None
 
 
 def create_project(owner_id):
@@ -216,11 +223,15 @@ def main():
             print(f"{CFG['name']} is not on Hangar yet and creating is off for this run"); return
         create_project(owner_id)
         created = True
-        project = get_project(owner)
+        for _ in range(6):
+            project = get_project(owner)
+            if project: break
+            time.sleep(10)
         if project is None:
             die("Project was created but cannot be read back")
-        save_icon(project["namespace"]["slug"])
     slug = project["namespace"]["slug"]
+    if created or project.get("visibility") == "new":
+        save_icon(slug)
     upload(owner, slug, version, jars)
     project = get_project(owner)
     vis = project.get("visibility")
